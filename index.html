@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Philologia Local Language Reader</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #171a21;
+    --surface-2: #1f242e;
+    --surface-3: #282e3b;
+    --border: #2c3340;
+    --text: #e6e8ee;
+    --text-muted: #9aa3b2;
+    --text-dim: #6c7689;
+    --accent: #6ea8fe;
+    --accent-dim: rgba(110, 168, 254, 0.16);
+    --green: #4ade80;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --purple: #c084fc;
+    --highlight-bg: rgba(251, 191, 36, 0.22);
+    --highlight-border: rgba(251, 191, 36, 0.55);
+    --select-bg: rgba(110, 168, 254, 0.34);
+    --select-border: rgba(110, 168, 254, 0.85);
+    --radius: 10px;
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-read: Georgia, "Times New Roman", "Palatino Linotype", "Book Antiqua", Palatino, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    width: 100%;
+  }
+
+  /* Header */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+    z-index: 20;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.3px;
+  }
+  .brand svg { width: 20px; height: 20px; color: var(--accent); }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .icon-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    min-height: 34px;
+  }
+  .icon-btn:active { background: var(--surface-3); }
+  .icon-btn svg { width: 16px; height: 16px; }
+
+  /* Language Flag Bar */
+  .flag-bar {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .flag-bar::-webkit-scrollbar { display: none; }
+  .flag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    min-height: 34px;
+  }
+  .flag-pill.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .flag-badge {
+    width: 18px;
+    height: 13px;
+    border-radius: 2px;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .flag-badge svg { width: 18px; height: 13px; display: block; }
+  .due-badge {
+    background: var(--accent);
+    color: #0b0e14;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 999px;
+    min-width: 18px;
+    text-align: center;
+  }
+  .due-badge.zero {
+    background: var(--surface-3);
+    color: var(--text-dim);
+  }
+
+  /* Main Scroll Area */
+  main {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    position: relative;
+  }
+  .view {
+    display: none;
+    padding: 14px;
+    max-width: 820px;
+    margin: 0 auto;
+    padding-bottom: 84px;
+  }
+  .view.active { display: block; }
+
+  /* Bottom Nav */
+  nav.bottom-nav {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    flex-shrink: 0;
+    z-index: 20;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    padding: 8px 4px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    min-height: 54px;
+  }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn svg { width: 20px; height: 20px; }
+  .nav-count {
+    position: absolute;
+    top: 4px;
+    right: calc(50% - 22px);
+    background: var(--accent);
+    color: #0b0e14;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 999px;
+  }
+
+  /* Cards & Controls */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .muted { color: var(--text-muted); font-size: 13px; }
+  .dim { color: var(--text-dim); font-size: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+  }
+  .btn:active { background: var(--surface-3); }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b0e14;
+  }
+  .btn-primary:active { filter: brightness(0.92); }
+  .btn-danger {
+    background: rgba(248, 113, 113, 0.14);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: var(--red);
+  }
+  .btn-sm { padding: 6px 10px; font-size: 12px; min-height: 32px; }
+
+  input[type="text"], input[type="search"], input[type="url"], textarea, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 9px 11px;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    outline: none;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+  }
+  textarea { resize: vertical; min-height: 84px; line-height: 1.45; }
+  label.field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin: 10px 0 4px;
+  }
+
+  /* Progress Bar */
+  .progress-track {
+    height: 6px;
+    background: var(--bg);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.2s ease;
+  }
+
+  /* Reader Surface */
+  #reader-toolbar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .mode-chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .mode-chip.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  #reader-content {
+    font-family: var(--font-read);
+    font-size: 19px;
+    line-height: 1.85;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 16px 40px;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: pan-y;
+    word-wrap: break-word;
+  }
+  #reader-content.drag-select-active {
+    touch-action: none;
+  }
+  #reader-content p {
+    margin: 0 0 1.15em;
+  }
+  .tok {
+    display: inline;
+    padding: 2px 1px;
+    border-radius: 4px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: background 0.1s ease;
+  }
+  .tok.marked {
+    background: var(--highlight-bg);
+    border-bottom-color: var(--highlight-border);
+  }
+  .tok.sel {
+    background: var(--select-bg) !important;
+    border-bottom-color: var(--select-border) !important;
+    color: #fff;
+  }
+
+  /* Bottom Sheet (Lookup & Save) */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 40;
+    display: none;
+  }
+  .sheet-backdrop.open { display: block; }
+  .bottom-sheet {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 16px 16px 0 0;
+    padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+    max-height: 82dvh;
+    overflow-y: auto;
+    z-index: 50;
+    transform: translateY(105%);
+    transition: transform 0.22s ease;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+  }
+  .bottom-sheet.open { transform: translateY(0); }
+  .sheet-handle {
+    width: 38px; height: 4px;
+    background: var(--border);
+    border-radius: 999px;
+    margin: 0 auto 12px;
+  }
+  .selected-phrase {
+    font-family: var(--font-read);
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .context-box {
+    font-family: var(--font-read);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+  }
+
+  /* Marked List */
+  .marked-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .marked-front {
+    font-family: var(--font-read);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .status-pill {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+  }
+  .status-pill.learning { color: var(--amber); border-color: rgba(251,191,36,0.4); }
+  .status-pill.review { color: var(--green); border-color: rgba(74,222,128,0.4); }
+  .status-pill.new { color: var(--accent); border-color: rgba(110,168,254,0.4); }
+
+  /* SRS Card */
+  .srs-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 18px;
+    text-align: center;
+    min-height: 240px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+  }
+  .srs-front {
+    font-family: var(--font-read);
+    font-size: 26px;
+    font-weight: 700;
+  }
+  .srs-back {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    margin-top: 6px;
+  }
+  .srs-grades {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .grade-btn {
+    padding: 12px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .grade-btn span { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+  .grade-again { border-color: rgba(248,113,113,0.5); color: var(--red); }
+  .grade-hard { border-color: rgba(251,191,36,0.5); color: var(--amber); }
+  .grade-good { border-color: rgba(110,168,254,0.5); color: var(--accent); }
+  .grade-easy { border-color: rgba(74,222,128,0.5); color: var(--green); }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 88dvh;
+    overflow-y: auto;
+    padding: 16px;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface-3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 80;
+    display: none;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    white-space: nowrap;
+  }
+  .hidden { display: none !important; }
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--text-muted);
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>Philologia</span>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btn-backup" title="JSON Backup & Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Backup</span>
+        </button>
+        <button class="icon-btn" id="btn-settings" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.74 0-1.25.4-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="flag-bar" id="flag-bar"></div>
+  </header>
+
+  <main id="main-scroll">
+    <!-- 1. LIBRARY VIEW -->
+    <section id="view-library" class="view active">
+      <div class="row-between" style="margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0; font-size:18px;" id="lib-heading">Library</h2>
+          <div class="dim" id="lib-sub">Scoped strictly to active language flag</div>
+          <div class="dim" id="storage-status" style="margin-top:2px;">Initializing storage...</div>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary btn-sm" id="btn-add-text">+ Add Text</button>
+          <label class="btn btn-sm" style="cursor:pointer;">
+            Import .txt
+            <input type="file" id="file-import-txt" accept=".txt,text/plain" class="hidden">
+          </label>
+        </div>
+      </div>
+      <div id="library-list"></div>
+    </section>
+
+    <!-- 2. READER VIEW -->
+    <section id="view-reader" class="view">
+      <div id="reader-toolbar">
+        <div style="min-width:0; flex:1;">
+          <div id="reader-title" style="font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">No text open</div>
+          <div class="dim" id="reader-progress-label">0% read</div>
+        </div>
+        <div class="row" style="gap:6px;">
+          <button class="mode-chip active" id="btn-toggle-drag" title="Toggle Drag Select vs Scroll">Drag Select: OFF</button>
+          <button class="icon-btn" id="btn-font-dec" title="Smaller text">A-</button>
+          <button class="icon-btn" id="btn-font-inc" title="Larger text">A+</button>
+        </div>
+      </div>
+      <div id="reader-hint" class="dim" style="margin-bottom:8px;">
+        Tip: Tap a word to look up, tap a second word while in range mode to extend, or enable <strong>Drag Select</strong> to sweep across phrases smoothly.
+      </div>
+      <div id="reader-content"></div>
+    </section>
+
+    <!-- 3. MARKED / ANKI VIEW -->
+    <section id="view-marked" class="view">
+      <div class="card">
+        <div class="card-title">
+          <span id="marked-heading">Marked Words & Anki</span>
+          <span class="dim" id="marked-count">0 items</span>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <button class="btn btn-sm btn-primary" id="btn-export-csv">Export CSV</button>
+          <button class="btn btn-sm" id="btn-export-tsv">Export TSV</button>
+          <label class="btn btn-sm" style="cursor:pointer;">
+            Import CSV/TSV/TXT
+            <input type="file" id="file-import-anki" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" class="hidden">
+          </label>
+        </div>
+        <input type="search" id="marked-search" placeholder="Search marked words, glosses, notes, context...">
+      </div>
+      <div id="marked-list"></div>
+    </section>
+
+    <!-- 4. SRS REVIEW VIEW -->
+    <section id="view-srs" class="view">
+      <div class="row-between" style="margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0; font-size:18px;" id="srs-heading">SRS Review</h2>
+          <div class="dim" id="srs-stats">0 due today</div>
+        </div>
+        <button class="btn btn-sm" id="btn-srs-refresh">Refresh Queue</button>
+      </div>
+      <div id="srs-container"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="library">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>Library</span>
+    </button>
+    <button class="nav-btn" data-view="reader">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span>Reader</span>
+    </button>
+    <button class="nav-btn" data-view="marked">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      <span>Marked</span>
+    </button>
+    <button class="nav-btn" data-view="srs">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>SRS</span>
+      <span class="nav-count hidden" id="nav-srs-badge">0</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Lookup & Save Bottom Sheet -->
+<div class="sheet-backdrop" id="sheet-backdrop"></div>
+<div class="bottom-sheet" id="lookup-sheet">
+  <div class="sheet-handle"></div>
+  <div class="row-between" style="margin-bottom:8px;">
+    <span class="dim" id="sheet-lang-label">Selection</span>
+    <button class="btn btn-sm" id="btn-sheet-close">Close</button>
+  </div>
+  <div class="selected-phrase" id="sheet-phrase"></div>
+  <div class="context-box" id="sheet-context"></div>
+
+  <div class="row" style="margin-bottom:8px;">
+    <button class="btn btn-sm" id="btn-extend-prev">← Extend Left</button>
+    <button class="btn btn-sm" id="btn-extend-next">Extend Right →</button>
+    <button class="btn btn-sm btn-primary" id="btn-translate-sel">Translate</button>
+    <button class="btn btn-sm hidden" id="btn-lookup-endpoint">Query Local Hook</button>
+  </div>
+
+  <label class="field-label" for="sheet-back">Translation / Gloss (Back)</label>
+  <input type="text" id="sheet-back" placeholder="Meaning, English gloss, or modern equivalent...">
+
+  <label class="field-label" for="sheet-notes">Morphology / Tags / Notes</label>
+  <textarea id="sheet-notes" style="min-height:60px;" placeholder="e.g., nom. sg., past participle, dialect form..."></textarea>
+
+  <div class="row" style="margin-top:12px;">
+    <button class="btn btn-primary" style="flex:1;" id="btn-sheet-save">Save to Marked</button>
+    <button class="btn" id="btn-sheet-copy">Copy</button>
+  </div>
+</div>
+
+<!-- Modal: Add / Edit Text -->
+<div class="modal-backdrop" id="modal-text">
+  <div class="modal">
+    <h3 style="margin:0 0 10px;">Add Reading Text</h3>
+    <label class="field-label">Title</label>
+    <input type="text" id="input-text-title" placeholder="e.g., Inferno Canto I">
+    <label class="field-label">Content</label>
+    <textarea id="input-text-body" style="min-height:180px;" placeholder="Paste text here..."></textarea>
+    <div class="row" style="margin-top:12px; justify-content:flex-end;">
+      <button class="btn" id="btn-text-cancel">Cancel</button>
+      <button class="btn btn-primary" id="btn-text-save">Save Text</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Edit Marked Word -->
+<div class="modal-backdrop" id="modal-edit-word">
+  <div class="modal">
+    <h3 style="margin:0 0 10px;">Edit Marked Item</h3>
+    <label class="field-label">Front (Word / Phrase)</label>
+    <input type="text" id="edit-word-front">
+    <label class="field-label">Back (Translation / Gloss)</label>
+    <input type="text" id="edit-word-back">
+    <label class="field-label">Context Sentence</label>
+    <textarea id="edit-word-context" style="min-height:64px;"></textarea>
+    <label class="field-label">Notes / Morphology / Tags</label>
+    <textarea id="edit-word-notes" style="min-height:64px;"></textarea>
+    <label class="field-label">Status</label>
+    <select id="edit-word-status">
+      <option value="new">New</option>
+      <option value="learning">Learning</option>
+      <option value="review">Review</option>
+    </select>
+    <div class="row" style="margin-top:12px; justify-content:flex-end;">
+      <button class="btn" id="btn-edit-word-cancel">Cancel</button>
+      <button class="btn btn-primary" id="btn-edit-word-save">Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: JSON Backup & Restore -->
+<div class="modal-backdrop" id="modal-backup">
+  <div class="modal">
+    <h3 style="margin:0 0 8px;">Full JSON Backup</h3>
+    <p class="muted" style="margin:0 0 12px;">All data lives strictly in your browser's localStorage. Export a single JSON snapshot to back up or move between devices.</p>
+    <div class="row">
+      <button class="btn btn-primary" id="btn-export-json">Download JSON Backup</button>
+      <label class="btn" style="cursor:pointer;">
+        Restore JSON
+        <input type="file" id="file-import-json" accept=".json,application/json" class="hidden">
+      </label>
+    </div>
+    <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
+    <button class="btn btn-danger btn-sm" id="btn-wipe-data">Reset All Local Data</button>
+    <div class="row" style="margin-top:12px; justify-content:flex-end;">
+      <button class="btn" id="btn-backup-close">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Settings -->
+<div class="modal-backdrop" id="modal-settings">
+  <div class="modal">
+    <h3 style="margin:0 0 8px;">Settings</h3>
+    <label class="field-label" style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
+      <input type="checkbox" id="set-endpoint-enabled" style="width:auto;">
+      Enable optional LibreTranslate / custom endpoint
+    </label>
+    <div class="dim" style="margin-bottom:8px;">Disabled by default for 100% offline privacy. When enabled, <strong>Translate</strong> sends a POST request to your LibreTranslate server (e.g. <code>http://192.168.1.10:5000</code>) for Italian &amp; Polish, and falls back to local glosses otherwise.</div>
+    <label class="field-label">Custom Endpoint URL</label>
+    <input type="url" id="set-endpoint-url" placeholder="http://127.0.0.1:5000">
+    <div class="row" style="margin-top:14px; justify-content:flex-end;">
+      <button class="btn" id="btn-settings-close">Cancel</button>
+      <button class="btn btn-primary" id="btn-settings-save">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  const STORAGE_KEY = 'philologia_local_v1';
+  const IDB_NAME = 'philologia_db_v1';
+  const IDB_STORE = 'state';
+  const IDB_KEY = 'main';
+  const DAY_MS = 86400000;
+
+  let idbHandle = null;
+  let lastSaveOk = true;
+  let lastSaveAt = null;
+
+  function openIDB() {
+    return new Promise((resolve) => {
+      if (!('indexedDB' in window)) { resolve(null); return; }
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  function idbGet(db) {
+    return new Promise((resolve) => {
+      if (!db) { resolve(null); return; }
+      try {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  function idbSet(db, val) {
+    return new Promise((resolve) => {
+      if (!db) { resolve(false); return; }
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(val, IDB_KEY);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (_) {
+        resolve(false);
+      }
+    });
+  }
+
+  function updateStorageStatus() {
+    const el = document.getElementById('storage-status');
+    if (!el) return;
+    const count = state.texts.length;
+    const bytes = new Blob([JSON.stringify(state)]).size;
+    const kb = (bytes / 1024).toFixed(1);
+    const engine = idbHandle ? 'IndexedDB' : 'localStorage';
+    el.textContent = lastSaveOk
+      ? `${engine} • ${count} texts • ${kb} KB saved`
+      : `SAVE FAILED (${engine}) — export JSON!`;
+    el.style.color = lastSaveOk ? 'var(--text-dim)' : 'var(--red)';
+  }
+
+  const LANGUAGES = [
+    {
+      id: 'it',
+      name: 'Italian',
+      short: 'IT',
+      svg: '<svg viewBox="0 0 3 2"><rect width="1" height="2" fill="#009246"/><rect x="1" width="1" height="2" fill="#ffffff"/><rect x="2" width="1" height="2" fill="#ce2b37"/></svg>'
+    },
+    {
+      id: 'pl',
+      name: 'Polish',
+      short: 'PL',
+      svg: '<svg viewBox="0 0 8 5"><rect width="8" height="2.5" fill="#ffffff"/><rect y="2.5" width="8" height="2.5" fill="#dc143c"/></svg>'
+    },
+    {
+      id: 'ang',
+      name: 'Old English',
+      short: 'OE',
+      svg: '<svg viewBox="0 0 18 12"><rect width="18" height="12" fill="#ffffff"/><rect x="7.5" width="3" height="12" fill="#c8102e"/><rect y="4.5" width="18" height="3" fill="#c8102e"/></svg>'
+    },
+    {
+      id: 'enm',
+      name: 'Middle English / Older Scots',
+      short: 'ME/Sc',
+      svg: '<svg viewBox="0 0 18 12"><rect width="18" height="12" fill="#005eb8"/><path d="M0 0l18 12M18 0L0 12" stroke="#ffffff" stroke-width="2.4"/></svg>'
+    },
+    {
+      id: 'la',
+      name: 'Latin',
+      short: 'LA',
+      svg: '<svg viewBox="0 0 18 12"><rect width="18" height="12" fill="#7a151c"/><rect x="1.2" y="1.2" width="15.6" height="9.6" fill="none" stroke="#e5b84b" stroke-width="0.9"/><text x="9" y="7.7" text-anchor="middle" fill="#f3d078" font-size="4.4" font-family="Georgia, serif" font-weight="700" letter-spacing="0.4">SPQR</text></svg>'
+    }
+  ];
+
+  function defaultState() {
+    const now = Date.now();
+    return {
+      activeLang: 'it',
+      activeView: 'library',
+      activeTextId: { it: 'it-1', pl: 'pl-1', ang: 'ang-1', enm: 'enm-1', la: 'la-1' },
+      settings: {
+        fontSize: 19,
+        endpointEnabled: false,
+        endpointUrl: ''
+      },
+      texts: [
+        {
+          id: 'it-1', lang: 'it', title: 'Sample: Una Passeggiata', scrollRatio: 0, createdAt: now,
+          body: 'Nel mezzo della piazza antica, le campane suonavano dolcemente. Ogni sera la luce calda si posava sui tetti rossi e la gente camminava senza fretta tra i portici.'
+        },
+        {
+          id: 'it-2', lang: 'it', title: 'Test: Il Vecchio Librario', scrollRatio: 0, createdAt: now,
+          body: 'Il vecchio librario apriva la bottega alle sette del mattino, quando il profumo del caffè riempiva il vicolo stretto. Sugli scaffali polverosi dormivano cronache dimenticate, mappe ingiallite e lettere scritte secoli fa con inchiostro bruno.'
+        },
+        {
+          id: 'pl-1', lang: 'pl', title: 'Przykład: Poranek w Mieście', scrollRatio: 0, createdAt: now,
+          body: 'Złote słońce wschodziło nad rynkiem, gdzie chłodny wiatr poruszał gałęzie drzew. Łąka za rzeką była jeszcze wilgotna od rosy, a źródło szemrało cicho w cieniu.'
+        },
+        {
+          id: 'ang-1', lang: 'ang', title: 'Sample: Old English Fragment', scrollRatio: 0, createdAt: now,
+          body: 'Ðā wæs on middum wintre mycel cyle. Þā eorlas sāton æt þām fȳre and rǣddon ealde sagu be cyningum ond be strīðum ofer sǣ.'
+        },
+        {
+          id: 'enm-1', lang: 'enm', title: 'Sample: Middle English / Scots', scrollRatio: 0, createdAt: now,
+          body: 'Whan that the night was passed, the folk roos up with gret ioye. A clerk broghte a boke y-writen in fayre lettres and redde it aloud bi the liȝt.'
+        },
+        {
+          id: 'la-1', lang: 'la', title: 'Exemplum: Vesper in Urbe', scrollRatio: 0, createdAt: now,
+          body: 'Sub vesperum per forum antiquum ambulabamus. Lux aurea tecta tangit et silentium pacis super colles descendit.'
+        }
+      ],
+      marked: [],
+      glossCache: {}
+    };
+  }
+
+  let state = loadState();
+  let readerTokens = [];
+  let selStart = -1;
+  let selEnd = -1;
+  let dragMode = false;
+  let isDragging = false;
+  let editingWordId = null;
+  let srsQueue = [];
+  let srsCurrent = null;
+  let srsRevealed = false;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return defaultState();
+      const def = defaultState();
+      return {
+        activeLang: LANGUAGES.some(l => l.id === parsed.activeLang) ? parsed.activeLang : def.activeLang,
+        activeView: ['library','reader','marked','srs'].includes(parsed.activeView) ? parsed.activeView : 'library',
+        activeTextId: Object.assign({}, def.activeTextId, parsed.activeTextId || {}),
+        settings: Object.assign({}, def.settings, parsed.settings || {}),
+        texts: Array.isArray(parsed.texts) ? parsed.texts : def.texts,
+        marked: Array.isArray(parsed.marked) ? parsed.marked : [],
+        glossCache: (parsed.glossCache && typeof parsed.glossCache === 'object') ? parsed.glossCache : {}
+      };
+    } catch (e) {
+      return defaultState();
+    }
+  }
+
+  function saveState() {
+    let lsOk = false;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      lsOk = true;
+    } catch (_) {
+      lsOk = false;
+    }
+    if (idbHandle) {
+      idbSet(idbHandle, state).then((ok) => {
+        lastSaveOk = ok || lsOk;
+        if (lastSaveOk) lastSaveAt = Date.now();
+        else toast('Storage write failed — tap Backup to export JSON!');
+        updateStorageStatus();
+      });
+    } else {
+      lastSaveOk = lsOk;
+      if (lastSaveOk) lastSaveAt = Date.now();
+      else toast('Storage limit reached or blocked — export JSON!');
+      updateStorageStatus();
+    }
+  }
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function uid(prefix) {
+    return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
+  }
+
+  function getLangMeta(id) {
+    return LANGUAGES.find(l => l.id === id) || LANGUAGES[0];
+  }
+
+  function normalizeText(s) {
+    return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function getDueItems(langId) {
+    const now = Date.now();
+    return state.marked.filter(m => m.lang === langId && (!m.due || m.due <= now));
+  }
+
+  /* Render Flag Bar & Nav Badges */
+  function renderFlags() {
+    const bar = document.getElementById('flag-bar');
+    bar.innerHTML = LANGUAGES.map(l => {
+      const due = getDueItems(l.id).length;
+      const active = l.id === state.activeLang ? ' active' : '';
+      return `<button class="flag-pill${active}" data-lang="${l.id}">
+        <span class="flag-badge">${l.svg}</span>
+        <span>${esc(l.name)}</span>
+        <span class="due-badge${due === 0 ? ' zero' : ''}">${due}</span>
+      </button>`;
+    }).join('');
+    bar.querySelectorAll('.flag-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.activeLang === btn.dataset.lang) return;
+        saveScrollPosition();
+        state.activeLang = btn.dataset.lang;
+        closeSheet();
+        saveState();
+        renderAll();
+      });
+    });
+
+    const activeDue = getDueItems(state.activeLang).length;
+    const navBadge = document.getElementById('nav-srs-badge');
+    navBadge.textContent = activeDue;
+    navBadge.classList.toggle('hidden', activeDue === 0);
+  }
+
+  function switchView(viewName) {
+    if (state.activeView === 'reader') saveScrollPosition();
+    state.activeView = viewName;
+    saveState();
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + viewName).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.view === viewName);
+    });
+    if (viewName === 'library') renderLibrary();
+    if (viewName === 'reader') renderReader();
+    if (viewName === 'marked') renderMarked();
+    if (viewName === 'srs') renderSRS();
+  }
+
+  function renderAll() {
+    renderFlags();
+    switchView(state.activeView);
+  }
+
+  /* 1. LIBRARY */
+  function renderLibrary() {
+    const lang = getLangMeta(state.activeLang);
+    document.getElementById('lib-heading').textContent = lang.name + ' Library';
+    const items = state.texts.filter(t => t.lang === state.activeLang);
+    const list = document.getElementById('library-list');
+    if (!items.length) {
+      list.innerHTML = `<div class="empty-state">No texts yet for ${esc(lang.name)}. Tap <strong>+ Add Text</strong> or import a <strong>.txt</strong> file.</div>`;
+      return;
+    }
+    list.innerHTML = items.map(t => {
+      const pct = Math.round((t.scrollRatio || 0) * 100);
+      const wordCount = (t.body || '').trim().split(/\s+/).filter(Boolean).length;
+      const isOpen = state.activeTextId[state.activeLang] === t.id;
+      return `<div class="card">
+        <div class="card-title">
+          <span>${esc(t.title)}</span>
+          <span class="dim">${pct}%</span>
+        </div>
+        <div class="dim">${wordCount} words ${isOpen ? '• Last opened' : ''}</div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn btn-primary btn-sm" data-open="${esc(t.id)}">Read</button>
+          <button class="btn btn-danger btn-sm" data-del-text="${esc(t.id)}">Delete</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    list.querySelectorAll('[data-open]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTextId[state.activeLang] = btn.dataset.open;
+        saveState();
+        switchView('reader');
+      });
+    });
+    list.querySelectorAll('[data-del-text]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.delText;
+        state.texts = state.texts.filter(t => t.id !== id);
+        if (state.activeTextId[state.activeLang] === id) {
+          const next = state.texts.find(t => t.lang === state.activeLang);
+          state.activeTextId[state.activeLang] = next ? next.id : null;
+        }
+        saveState();
+        renderLibrary();
+        toast('Text deleted');
+      });
+    });
+  }
+
+  /* 2. READER */
+  function getActiveText() {
+    const id = state.activeTextId[state.activeLang];
+    let t = state.texts.find(x => x.id === id && x.lang === state.activeLang);
+    if (!t) {
+      t = state.texts.find(x => x.lang === state.activeLang) || null;
+      if (t) state.activeTextId[state.activeLang] = t.id;
+    }
+    return t;
+  }
+
+  function tokenizeParagraph(para, startIndex) {
+    const parts = para.match(/[\p{L}\p{M}\p{N}'’-]+|[^\p{L}\p{M}\p{N}'’-]+/gu) || [para];
+    let idx = startIndex;
+    const html = parts.map(part => {
+      if (/[\p{L}\p{M}\p{N}]/u.test(part)) {
+        readerTokens.push(part);
+        const cur = idx++;
+        return `<span class="tok" data-i="${cur}">${esc(part)}</span>`;
+      }
+      return esc(part);
+    }).join('');
+    return { html, nextIndex: idx };
+  }
+
+  function renderReader() {
+    const t = getActiveText();
+    const content = document.getElementById('reader-content');
+    const titleEl = document.getElementById('reader-title');
+    const progEl = document.getElementById('reader-progress-label');
+    content.style.fontSize = (state.settings.fontSize || 19) + 'px';
+
+    if (!t) {
+      titleEl.textContent = 'No text open';
+      progEl.textContent = 'Add a text in Library';
+      content.innerHTML = `<div class="empty-state" style="font-family:var(--font-ui);">No texts available for ${esc(getLangMeta(state.activeLang).name)}. Go to <strong>Library</strong> to add or import one.</div>`;
+      return;
+    }
+
+    titleEl.textContent = t.title;
+    progEl.textContent = Math.round((t.scrollRatio || 0) * 100) + '% read';
+
+    readerTokens = [];
+    let idx = 0;
+    const paras = (t.body || '').split(/\n{2,}|\r\n\r\n|\n/).filter(p => p.trim().length > 0);
+    content.innerHTML = paras.map(p => {
+      const res = tokenizeParagraph(p.trim(), idx);
+      idx = res.nextIndex;
+      return `<p>${res.html}</p>`;
+    }).join('');
+
+    applyHighlights();
+
+    // Restore scroll position
+    const main = document.getElementById('main-scroll');
+    requestAnimationFrame(() => {
+      const maxScroll = Math.max(0, main.scrollHeight - main.clientHeight);
+      main.scrollTop = Math.round((t.scrollRatio || 0) * maxScroll);
+    });
+  }
+
+  function applyHighlights() {
+    const markedSet = new Set(
+      state.marked.filter(m => m.lang === state.activeLang).map(m => normalizeText(m.front))
+    );
+    const els = document.querySelectorAll('#reader-content .tok');
+    els.forEach(el => {
+      const i = parseInt(el.dataset.i, 10);
+      el.classList.remove('marked', 'sel');
+      if (markedSet.has(normalizeText(readerTokens[i]))) {
+        el.classList.add('marked');
+      }
+    });
+    // Multi-word phrase highlighting
+    markedSet.forEach(phrase => {
+      if (!phrase.includes(' ')) return;
+      const pWords = phrase.split(' ');
+      if (pWords.length > 12) return;
+      for (let i = 0; i <= readerTokens.length - pWords.length; i++) {
+        let match = true;
+        for (let k = 0; k < pWords.length; k++) {
+          if (normalizeText(readerTokens[i + k]) !== pWords[k]) {
+            match = false; break;
+          }
+        }
+        if (match) {
+          for (let k = 0; k < pWords.length; k++) {
+            const node = document.querySelector(`#reader-content .tok[data-i="${i + k}"]`);
+            if (node) node.classList.add('marked');
+          }
+        }
+      }
+    });
+    updateSelectionHighlight();
+  }
+
+  function updateSelectionHighlight() {
+    document.querySelectorAll('#reader-content .tok.sel').forEach(el => el.classList.remove('sel'));
+    if (selStart < 0 || selEnd < 0) return;
+    const a = Math.min(selStart, selEnd);
+    const b = Math.max(selStart, selEnd);
+    for (let i = a; i <= b; i++) {
+      const node = document.querySelector(`#reader-content .tok[data-i="${i}"]`);
+      if (node) node.classList.add('sel');
+    }
+  }
+
+  function getSelectedPhrase() {
+    if (selStart < 0 || selEnd < 0) return '';
+    const a = Math.min(selStart, selEnd);
+    const b = Math.max(selStart, selEnd);
+    return readerTokens.slice(a, b + 1).join(' ');
+  }
+
+  function getSurroundingContext() {
+    if (selStart < 0 || selEnd < 0) return '';
+    const a = Math.max(0, Math.min(selStart, selEnd) - 8);
+    const b = Math.min(readerTokens.length - 1, Math.max(selStart, selEnd) + 8);
+    return (a > 0 ? '…' : '') + readerTokens.slice(a, b + 1).join(' ') + (b < readerTokens.length - 1 ? '…' : '');
+  }
+
+  function saveScrollPosition() {
+    const t = getActiveText();
+    if (!t) return;
+    const main = document.getElementById('main-scroll');
+    const maxScroll = main.scrollHeight - main.clientHeight;
+    if (maxScroll > 0) {
+      t.scrollRatio = Math.max(0, Math.min(1, main.scrollTop / maxScroll));
+      saveState();
+    }
+  }
+
+  document.getElementById('main-scroll').addEventListener('scroll', () => {
+    if (state.activeView !== 'reader') return;
+    const t = getActiveText();
+    if (!t) return;
+    const main = document.getElementById('main-scroll');
+    const maxScroll = main.scrollHeight - main.clientHeight;
+    if (maxScroll > 0) {
+      t.scrollRatio = Math.max(0, Math.min(1, main.scrollTop / maxScroll));
+      document.getElementById('reader-progress-label').textContent = Math.round(t.scrollRatio * 100) + '% read';
+      clearTimeout(saveScrollPosition._t);
+      saveScrollPosition._t = setTimeout(saveState, 300);
+    }
+  });
+
+  // Pointer & touch multi-word selection
+  const readerEl = document.getElementById('reader-content');
+  function tokenIndexFromPoint(x, y) {
+    const el = document.elementFromPoint(x, y);
+    if (!el) return -1;
+    const tok = el.closest ? el.closest('.tok') : null;
+    if (!tok || !readerEl.contains(tok)) return -1;
+    return parseInt(tok.dataset.i, 10);
+  }
+
+  readerEl.addEventListener('pointerdown', (e) => {
+    const i = tokenIndexFromPoint(e.clientX, e.clientY);
+    if (i < 0) return;
+    if (dragMode) {
+      isDragging = true;
+      selStart = i;
+      selEnd = i;
+      updateSelectionHighlight();
+      if (readerEl.setPointerCapture) {
+        try { readerEl.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    }
+  });
+
+  readerEl.addEventListener('pointermove', (e) => {
+    if (!dragMode || !isDragging) return;
+    const i = tokenIndexFromPoint(e.clientX, e.clientY);
+    if (i >= 0 && i !== selEnd) {
+      selEnd = i;
+      updateSelectionHighlight();
+    }
+  });
+
+  readerEl.addEventListener('pointerup', (e) => {
+    if (dragMode && isDragging) {
+      isDragging = false;
+      if (selStart >= 0) openSheet();
+    }
+  });
+
+  readerEl.addEventListener('click', (e) => {
+    if (dragMode) return;
+    const tok = e.target.closest ? e.target.closest('.tok') : null;
+    if (!tok) return;
+    const i = parseInt(tok.dataset.i, 10);
+    selStart = i;
+    selEnd = i;
+    updateSelectionHighlight();
+    openSheet();
+  });
+
+  document.getElementById('btn-toggle-drag').addEventListener('click', (e) => {
+    dragMode = !dragMode;
+    readerEl.classList.toggle('drag-select-active', dragMode);
+    e.target.textContent = dragMode ? 'Drag Select: ON' : 'Drag Select: OFF';
+    e.target.classList.toggle('active', dragMode);
+    toast(dragMode ? 'Sweep across words to select phrases' : 'Scroll mode active; tap any word');
+  });
+
+  document.getElementById('btn-font-dec').addEventListener('click', () => {
+    state.settings.fontSize = Math.max(14, (state.settings.fontSize || 19) - 2);
+    readerEl.style.fontSize = state.settings.fontSize + 'px';
+    saveState();
+  });
+  document.getElementById('btn-font-inc').addEventListener('click', () => {
+    state.settings.fontSize = Math.min(30, (state.settings.fontSize || 19) + 2);
+    readerEl.style.fontSize = state.settings.fontSize + 'px';
+    saveState();
+  });
+
+  /* Bottom Sheet */
+  function openSheet() {
+    const phrase = getSelectedPhrase();
+    if (!phrase) return;
+    document.getElementById('sheet-lang-label').textContent = getLangMeta(state.activeLang).name + ' • Selection';
+    document.getElementById('sheet-phrase').textContent = phrase;
+    document.getElementById('sheet-context').textContent = getSurroundingContext();
+
+    const existing = state.marked.find(m => m.lang === state.activeLang && normalizeText(m.front) === normalizeText(phrase));
+    document.getElementById('sheet-back').value = existing ? (existing.back || '') : '';
+    document.getElementById('sheet-notes').value = existing ? (existing.notes || '') : '';
+
+    const hookBtn = document.getElementById('btn-lookup-endpoint');
+    hookBtn.classList.toggle('hidden', !(state.settings.endpointEnabled && state.settings.endpointUrl));
+
+    document.getElementById('sheet-backdrop').classList.add('open');
+    document.getElementById('lookup-sheet').classList.add('open');
+  }
+
+  function closeSheet() {
+    document.getElementById('sheet-backdrop').classList.remove('open');
+    document.getElementById('lookup-sheet').classList.remove('open');
+    selStart = -1;
+    selEnd = -1;
+    updateSelectionHighlight();
+  }
+
+  document.getElementById('btn-sheet-close').addEventListener('click', closeSheet);
+  document.getElementById('sheet-backdrop').addEventListener('click', closeSheet);
+
+  document.getElementById('btn-extend-prev').addEventListener('click', () => {
+    const min = Math.min(selStart, selEnd);
+    const max = Math.max(selStart, selEnd);
+    if (min > 0) { selStart = min - 1; selEnd = max; updateSelectionHighlight(); openSheet(); }
+  });
+  document.getElementById('btn-extend-next').addEventListener('click', () => {
+    const min = Math.min(selStart, selEnd);
+    const max = Math.max(selStart, selEnd);
+    if (max < readerTokens.length - 1) { selStart = min; selEnd = max + 1; updateSelectionHighlight(); openSheet(); }
+  });
+
+  document.getElementById('btn-sheet-copy').addEventListener('click', () => {
+    const phrase = getSelectedPhrase();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(phrase).then(() => toast('Copied!')).catch(() => toast('Copy failed'));
+    } else {
+      toast('Clipboard unavailable');
+    }
+  });
+
+  document.getElementById('btn-lookup-endpoint').addEventListener('click', () => {
+    const url = (state.settings.endpointUrl || '').trim();
+    if (!url) return;
+    const phrase = getSelectedPhrase();
+    const sep = url.includes('?') ? '&' : '?';
+    fetch(url + sep + 'q=' + encodeURIComponent(phrase) + '&lang=' + encodeURIComponent(state.activeLang))
+      .then(r => r.text())
+      .then(txt => {
+        try {
+          const j = JSON.parse(txt);
+          document.getElementById('sheet-back').value = j.translation || j.gloss || j.result || j.translatedText || txt.slice(0, 200);
+        } catch (_) {
+          document.getElementById('sheet-back').value = txt.slice(0, 200);
+        }
+        toast('Hook response loaded');
+      })
+      .catch(() => toast('Local hook unreachable'));
+  });
+
+  const OFFLINE_GLOSSES = {
+    it: {
+      'nel': 'in the', 'mezzo': 'middle / midst', 'della': 'of the', 'piazza': 'square',
+      'antica': 'ancient', 'le': 'the', 'campane': 'bells', 'suonavano': 'were ringing',
+      'dolcemente': 'sweetly', 'ogni': 'every', 'sera': 'evening', 'la': 'the',
+      'luce': 'light', 'calda': 'warm', 'si': 'itself', 'posava': 'settled / rested',
+      'sui': 'on the', 'tetti': 'roofs', 'rossi': 'red', 'e': 'and',
+      'gente': 'people', 'camminava': 'walked', 'senza': 'without', 'fretta': 'haste / hurry',
+      'tra': 'among / through', 'i': 'the', 'portici': 'porticoes / arcades'
+    },
+    pl: {
+      'złote': 'golden', 'słońce': 'sun', 'wiatr': 'wind', 'drzew': 'trees',
+      'łąka': 'meadow', 'rzeką': 'river', 'rosy': 'dew', 'cieni': 'shade'
+    },
+    ang: {
+      'ðā': 'then / when', 'þā': 'the / those', 'wæs': 'was', 'mycel': 'great / much',
+      'cyle': 'cold / chill', 'fȳre': 'fire', 'cyningum': 'kings', 'sǣ': 'sea'
+    },
+    enm: {
+      'whan': 'when', 'night': 'night', 'folk': 'people', 'boke': 'book',
+      'lettres': 'letters', 'liȝt': 'light'
+    },
+    la: {
+      'sub': 'under / toward', 'forum': 'forum / market', 'antiquum': 'ancient',
+      'lux': 'light', 'aurea': 'golden', 'tecta': 'roofs', 'pax': 'peace', 'colles': 'hills'
+    }
+  };
+
+  const LT_SOURCE = { it: 'it', pl: 'pl' }; // skip LibreTranslate for ang, enm, la
+  const MYMEMORY_LANG = { it: 'it', pl: 'pl', la: 'la' }; // free online fallback (ang/enm unsupported)
+
+  function getCachedGloss(langId, phrase) {
+    const norm = normalizeText(phrase);
+    return (state.glossCache && state.glossCache[langId] && state.glossCache[langId][norm]) || '';
+  }
+
+  function setCachedGloss(langId, phrase, translation) {
+    if (!translation) return;
+    const norm = normalizeText(phrase);
+    if (!state.glossCache) state.glossCache = {};
+    if (!state.glossCache[langId]) state.glossCache[langId] = {};
+    state.glossCache[langId][norm] = translation;
+    saveState();
+  }
+
+  function lookupOfflineGloss(langId, phrase) {
+    const cached = getCachedGloss(langId, phrase);
+    if (cached) return cached;
+    const norm = normalizeText(phrase);
+    const dict = OFFLINE_GLOSSES[langId] || {};
+    if (dict[norm]) return dict[norm];
+    const words = norm.split(' ').filter(Boolean);
+    if (words.length > 1) {
+      const hits = words.map(w => dict[w]).filter(Boolean);
+      if (hits.length === words.length) return hits.join(' / ');
+    }
+    return '';
+  }
+
+  async function translateSelection() {
+    const phrase = getSelectedPhrase();
+    if (!phrase) return;
+    const backInput = document.getElementById('sheet-back');
+
+    // 1. Optional custom LibreTranslate endpoint (if enabled in Settings)
+    const sourceLang = LT_SOURCE[state.activeLang];
+    if (state.settings.endpointEnabled && state.settings.endpointUrl && sourceLang) {
+      try {
+        const base = state.settings.endpointUrl.trim().replace(/\/+$/, '');
+        const endpoint = base.endsWith('/translate') ? base : `${base}/translate`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ q: phrase, source: sourceLang, target: 'en', format: 'text' })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const j = await res.json();
+        if (j && j.translatedText) {
+          backInput.value = j.translatedText;
+          setCachedGloss(state.activeLang, phrase, j.translatedText);
+          toast('Translated via LibreTranslate');
+          return;
+        }
+      } catch (_) {
+        toast('LibreTranslate unreachable; trying fallback');
+      }
+    }
+
+    // 2. Local glosses / previously cached online translations
+    const localGloss = lookupOfflineGloss(state.activeLang, phrase);
+    if (localGloss) {
+      backInput.value = localGloss;
+      toast('Offline / cached gloss applied');
+      return;
+    }
+
+    // 3. Free online fallback via MyMemory API (no API key required)
+    const mmLang = MYMEMORY_LANG[state.activeLang];
+    if (mmLang && navigator.onLine !== false) {
+      try {
+        toast('Translating online...');
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(phrase)}&langpair=${encodeURIComponent(mmLang)}|en`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const j = await res.json();
+        const translated = j && j.responseData && j.responseData.translatedText;
+        if (translated && normalizeText(translated) !== normalizeText(phrase)) {
+          backInput.value = translated;
+          setCachedGloss(state.activeLang, phrase, translated);
+          toast('Translated online (MyMemory) & cached');
+          return;
+        }
+      } catch (_) {
+        toast('Online translation failed—enter manually');
+        return;
+      }
+    }
+
+    toast('No offline gloss—enter manually (online API covers IT/PL/LA)');
+  }
+
+  document.getElementById('btn-translate-sel').addEventListener('click', translateSelection);
+
+  document.getElementById('btn-sheet-save').addEventListener('click', () => {
+    const front = getSelectedPhrase();
+    if (!front) return;
+    const back = document.getElementById('sheet-back').value.trim();
+    const notes = document.getElementById('sheet-notes').value.trim();
+    const context = getSurroundingContext();
+    const norm = normalizeText(front);
+    const existing = state.marked.find(m => m.lang === state.activeLang && normalizeText(m.front) === norm);
+
+    if (existing) {
+      existing.back = back;
+      existing.notes = notes;
+      existing.context = context;
+      toast('Updated marked item');
+    } else {
+      state.marked.unshift({
+        id: uid('m'),
+        lang: state.activeLang,
+        front,
+        back,
+        context,
+        notes,
+        status: 'new',
+        interval: 0,
+        ease: 2.5,
+        reps: 0,
+        due: Date.now()
+      });
+      toast('Saved to Marked');
+    }
+    saveState();
+    renderFlags();
+    applyHighlights();
+    closeSheet();
+  });
+
+  /* 3. MARKED / ANKI */
+  function renderMarked() {
+    const lang = getLangMeta(state.activeLang);
+    document.getElementById('marked-heading').textContent = lang.name + ' Marked Words';
+    const q = normalizeText(document.getElementById('marked-search').value);
+    const items = state.marked.filter(m => {
+      if (m.lang !== state.activeLang) return false;
+      if (!q) return true;
+      return normalizeText(m.front + ' ' + m.back + ' ' + m.context + ' ' + m.notes).includes(q);
+    });
+    document.getElementById('marked-count').textContent = items.length + ' item' + (items.length === 1 ? '' : 's');
+
+    const list = document.getElementById('marked-list');
+    if (!items.length) {
+      list.innerHTML = `<div class="empty-state">No marked words for ${esc(lang.name)} yet. Highlight words in the Reader or import an Anki CSV/TSV deck.</div>`;
+      return;
+    }
+    list.innerHTML = items.map(m => {
+      const dueStr = (!m.due || m.due <= Date.now()) ? 'Due now' : new Date(m.due).toLocaleDateString();
+      return `<div class="marked-item">
+        <div class="row-between">
+          <span class="marked-front">${esc(m.front)}</span>
+          <span class="status-pill ${esc(m.status || 'new')}">${esc(m.status || 'new')}</span>
+        </div>
+        ${m.back ? `<div style="margin-top:4px; color:var(--accent); font-size:14px;">${esc(m.back)}</div>` : ''}
+        ${m.context ? `<div class="dim" style="margin-top:4px; font-family:var(--font-read);">"${esc(m.context)}"</div>` : ''}
+        ${m.notes ? `<div class="muted" style="margin-top:4px; font-size:12px;">Notes: ${esc(m.notes)}</div>` : ''}
+        <div class="row-between" style="margin-top:8px;">
+          <span class="dim">Int: ${m.interval || 0}d • Ease: ${(m.ease || 2.5).toFixed(2)} • ${esc(dueStr)}</span>
+          <div class="row" style="gap:6px;">
+            <button class="btn btn-sm" data-edit-word="${esc(m.id)}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-del-word="${esc(m.id)}">Delete</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+
+    list.querySelectorAll('[data-edit-word]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = state.marked.find(x => x.id === btn.dataset.editWord);
+        if (!m) return;
+        editingWordId = m.id;
+        document.getElementById('edit-word-front').value = m.front || '';
+        document.getElementById('edit-word-back').value = m.back || '';
+        document.getElementById('edit-word-context').value = m.context || '';
+        document.getElementById('edit-word-notes').value = m.notes || '';
+        document.getElementById('edit-word-status').value = m.status || 'new';
+        document.getElementById('modal-edit-word').classList.add('open');
+      });
+    });
+
+    list.querySelectorAll('[data-del-word]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.marked = state.marked.filter(x => x.id !== btn.dataset.delWord);
+        saveState();
+        renderFlags();
+        renderMarked();
+        toast('Item deleted');
+      });
+    });
+  }
+
+  document.getElementById('marked-search').addEventListener('input', renderMarked);
+
+  document.getElementById('btn-edit-word-cancel').addEventListener('click', () => {
+    document.getElementById('modal-edit-word').classList.remove('open');
+  });
+  document.getElementById('btn-edit-word-save').addEventListener('click', () => {
+    const m = state.marked.find(x => x.id === editingWordId);
+    if (m) {
+      m.front = document.getElementById('edit-word-front').value.trim();
+      m.back = document.getElementById('edit-word-back').value.trim();
+      m.context = document.getElementById('edit-word-context').value.trim();
+      m.notes = document.getElementById('edit-word-notes').value.trim();
+      m.status = document.getElementById('edit-word-status').value;
+      saveState();
+      renderMarked();
+      toast('Item updated');
+    }
+    document.getElementById('modal-edit-word').classList.remove('open');
+  });
+
+  /* CSV / TSV Export & Import */
+  function csvQuote(val, delim) {
+    const s = String(val == null ? '' : val);
+    if (s.includes('"') || s.includes('\n') || s.includes('\r') || s.includes(delim)) {
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+  }
+
+  function exportDelimited(delim, ext) {
+    const items = state.marked.filter(m => m.lang === state.activeLang);
+    const header = ['Front', 'Back', 'Context', 'Language', 'Notes', 'Interval', 'Ease', 'Due'];
+    const rows = [header.join(delim)];
+    items.forEach(m => {
+      const dueIso = m.due ? new Date(m.due).toISOString().slice(0, 10) : '';
+      rows.push([
+        m.front, m.back, m.context, state.activeLang, m.notes,
+        m.interval || 0, (m.ease || 2.5).toFixed(2), dueIso
+      ].map(v => csvQuote(v, delim)).join(delim));
+    });
+    const bom = '\uFEFF';
+    downloadFile(`philologia_${state.activeLang}.${ext}`, bom + rows.join('\n'), 'text/plain;charset=utf-8');
+    toast(`Exported ${items.length} items (${ext.toUpperCase()})`);
+  }
+
+  document.getElementById('btn-export-csv').addEventListener('click', () => exportDelimited(',', 'csv'));
+  document.getElementById('btn-export-tsv').addEventListener('click', () => exportDelimited('\t', 'tsv'));
+
+  function parseDelimited(text) {
+    const clean = text.replace(/^\uFEFF/, '');
+    const firstLine = clean.split(/\r?\n/)[0] || '';
+    const delim = firstLine.includes('\t') ? '\t' : ',';
+    const rows = [];
+    let row = [];
+    let field = '';
+    let inQuotes = false;
+    for (let i = 0; i < clean.length; i++) {
+      const c = clean[i];
+      if (inQuotes) {
+        if (c === '"' && clean[i + 1] === '"') { field += '"'; i++; }
+        else if (c === '"') { inQuotes = false; }
+        else { field += c; }
+      } else {
+        if (c === '"') { inQuotes = true; }
+        else if (c === delim) { row.push(field); field = ''; }
+        else if (c === '\n' || c === '\r') {
+          if (c === '\r' && clean[i + 1] === '\n') i++;
+          row.push(field); field = '';
+          if (row.some(x => x.trim().length > 0)) rows.push(row);
+          row = [];
+        } else { field += c; }
+      }
+    }
+    row.push(field);
+    if (row.some(x => x.trim().length > 0)) rows.push(row);
+    return rows;
+  }
+
+  document.getElementById('file-import-anki').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rows = parseDelimited(String(reader.result || ''));
+      if (!rows.length) { toast('Empty file'); return; }
+      let startIdx = 0;
+      if (rows[0][0] && rows[0][0].trim().toLowerCase() === 'front') startIdx = 1;
+      let added = 0;
+      const existingSet = new Set(
+        state.marked.filter(m => m.lang === state.activeLang).map(m => normalizeText(m.front))
+      );
+      for (let i = startIdx; i < rows.length; i++) {
+        const r = rows[i];
+        const front = (r[0] || '').trim();
+        if (!front || existingSet.has(normalizeText(front))) continue;
+        existingSet.add(normalizeText(front));
+        state.marked.push({
+          id: uid('m'),
+          lang: state.activeLang,
+          front,
+          back: (r[1] || '').trim(),
+          context: (r[2] || '').trim(),
+          notes: (r[4] || '').trim(),
+          status: 'new',
+          interval: parseInt(r[5], 10) || 0,
+          ease: parseFloat(r[6]) || 2.5,
+          reps: 0,
+          due: Date.now()
+        });
+        added++;
+      }
+      saveState();
+      renderFlags();
+      renderMarked();
+      toast(`Imported ${added} new card${added === 1 ? '' : 's'}`);
+    };
+    reader.readAsText(file, 'UTF-8');
+    e.target.value = '';
+  });
+
+  /* 4. SRS REVIEW (SM-2 style) */
+  function buildSRSQueue() {
+    srsQueue = getDueItems(state.activeLang);
+    srsCurrent = srsQueue.shift() || null;
+    srsRevealed = false;
+  }
+
+  function renderSRS() {
+    const lang = getLangMeta(state.activeLang);
+    document.getElementById('srs-heading').textContent = lang.name + ' SRS Review';
+    if (!srsCurrent || srsCurrent.lang !== state.activeLang) buildSRSQueue();
+    const dueTotal = getDueItems(state.activeLang).length;
+    document.getElementById('srs-stats').textContent = dueTotal + ' due now';
+
+    const box = document.getElementById('srs-container');
+    if (!srsCurrent) {
+      box.innerHTML = `<div class="empty-state">All caught up for <strong>${esc(lang.name)}</strong>! Highlight more words in the Reader or import a deck to keep studying.</div>`;
+      return;
+    }
+
+    const backHtml = srsRevealed ? `
+      <div class="srs-back">
+        <div style="font-size:20px; color:var(--accent); font-weight:600;">${esc(srsCurrent.back || '(no gloss)')}</div>
+        ${srsCurrent.context ? `<div class="muted" style="margin-top:8px; font-family:var(--font-read);">"${esc(srsCurrent.context)}"</div>` : ''}
+        ${srsCurrent.notes ? `<div class="dim" style="margin-top:6px;">Notes: ${esc(srsCurrent.notes)}</div>` : ''}
+      </div>
+    ` : `<div class="dim">Tap below to reveal translation & context</div>`;
+
+    const actionHtml = srsRevealed ? `
+      <div class="srs-grades">
+        <button class="grade-btn grade-again" data-grade="1">Again<span>10m</span></button>
+        <button class="grade-btn grade-hard" data-grade="2">Hard<span>1d</span></button>
+        <button class="grade-btn grade-good" data-grade="3">Good<span>${srsCurrent.interval ? Math.max(1, Math.round(srsCurrent.interval * (srsCurrent.ease || 2.5))) + 'd' : '3d'}</span></button>
+        <button class="grade-btn grade-easy" data-grade="4">Easy<span>${srsCurrent.interval ? Math.max(4, Math.round(srsCurrent.interval * (srsCurrent.ease || 2.5) * 1.3)) + 'd' : '6d'}</span></button>
+      </div>
+    ` : `<button class="btn btn-primary" style="width:100%; margin-top:14px;" id="btn-srs-show">Show Answer</button>`;
+
+    box.innerHTML = `<div class="srs-card">
+      <div class="srs-front">${esc(srsCurrent.front)}</div>
+      ${backHtml}
+    </div>${actionHtml}`;
+
+    const showBtn = document.getElementById('btn-srs-show');
+    if (showBtn) showBtn.addEventListener('click', () => { srsRevealed = true; renderSRS(); });
+
+    box.querySelectorAll('[data-grade]').forEach(btn => {
+      btn.addEventListener('click', () => gradeCard(parseInt(btn.dataset.grade, 10)));
+    });
+  }
+
+  function gradeCard(grade) {
+    if (!srsCurrent) return;
+    const item = state.marked.find(m => m.id === srsCurrent.id);
+    if (item) {
+      let ease = item.ease || 2.5;
+      let interval = item.interval || 0;
+      let reps = item.reps || 0;
+
+      if (grade === 1) { // Again
+        reps = 0; interval = 0; ease = Math.max(1.3, ease - 0.2);
+        item.status = 'learning';
+        item.due = Date.now() + 10 * 60 * 1000;
+      } else if (grade === 2) { // Hard
+        interval = interval ? Math.max(1, Math.round(interval * 1.2)) : 1;
+        ease = Math.max(1.3, ease - 0.15);
+        item.status = 'learning';
+        item.due = Date.now() + interval * DAY_MS;
+      } else if (grade === 3) { // Good
+        reps++;
+        interval = interval ? Math.max(1, Math.round(interval * ease)) : 3;
+        item.status = 'review';
+        item.due = Date.now() + interval * DAY_MS;
+      } else { // Easy
+        reps++;
+        interval = interval ? Math.max(4, Math.round(interval * ease * 1.3)) : 6;
+        ease = ease + 0.15;
+        item.status = 'review';
+        item.due = Date.now() + interval * DAY_MS;
+      }
+      item.ease = ease;
+      item.interval = interval;
+      item.reps = reps;
+      saveState();
+    }
+    srsCurrent = srsQueue.shift() || null;
+    srsRevealed = false;
+    renderFlags();
+    renderSRS();
+  }
+
+  document.getElementById('btn-srs-refresh').addEventListener('click', () => {
+    buildSRSQueue();
+    renderSRS();
+  });
+
+  /* Add Text / Import .txt */
+  document.getElementById('btn-add-text').addEventListener('click', () => {
+    document.getElementById('input-text-title').value = '';
+    document.getElementById('input-text-body').value = '';
+    document.getElementById('modal-text').classList.add('open');
+  });
+  document.getElementById('btn-text-cancel').addEventListener('click', () => {
+    document.getElementById('modal-text').classList.remove('open');
+  });
+  document.getElementById('btn-text-save').addEventListener('click', () => {
+    const title = document.getElementById('input-text-title').value.trim() || 'Untitled Text';
+    const body = document.getElementById('input-text-body').value.trim();
+    if (!body) { toast('Paste some text first'); return; }
+    const id = uid(state.activeLang);
+    state.texts.unshift({ id, lang: state.activeLang, title, body, scrollRatio: 0, createdAt: Date.now() });
+    state.activeTextId[state.activeLang] = id;
+    saveState();
+    document.getElementById('modal-text').classList.remove('open');
+    renderLibrary();
+    toast('Text added');
+  });
+
+  document.getElementById('file-import-txt').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const id = uid(state.activeLang);
+      state.texts.unshift({
+        id, lang: state.activeLang,
+        title: file.name.replace(/\.txt$/i, ''),
+        body: String(reader.result || ''),
+        scrollRatio: 0, createdAt: Date.now()
+      });
+      state.activeTextId[state.activeLang] = id;
+      saveState();
+      renderLibrary();
+      toast('Imported ' + file.name);
+    };
+    reader.readAsText(file, 'UTF-8');
+    e.target.value = '';
+  });
+
+  /* Backup & Settings Modals */
+  document.getElementById('btn-backup').addEventListener('click', () => {
+    document.getElementById('modal-backup').classList.add('open');
+  });
+  document.getElementById('btn-backup-close').addEventListener('click', () => {
+    document.getElementById('modal-backup').classList.remove('open');
+  });
+  document.getElementById('btn-export-json').addEventListener('click', () => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadFile(`philologia_backup_${stamp}.json`, JSON.stringify(state, null, 2), 'application/json');
+    toast('JSON backup downloaded');
+  });
+  document.getElementById('file-import-json').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ''));
+        if (!parsed || !Array.isArray(parsed.texts) || !Array.isArray(parsed.marked)) {
+          toast('Invalid backup file'); return;
+        }
+        state = Object.assign(defaultState(), parsed);
+        saveState();
+        document.getElementById('modal-backup').classList.remove('open');
+        renderAll();
+        toast('Backup restored');
+      } catch (_) {
+        toast('Could not parse JSON');
+      }
+    };
+    reader.readAsText(file, 'UTF-8');
+    e.target.value = '';
+  });
+  document.getElementById('btn-wipe-data').addEventListener('click', () => {
+    if (!confirm('Erase all texts, marked words, and SRS progress?')) return;
+    state = defaultState();
+    saveState();
+    document.getElementById('modal-backup').classList.remove('open');
+    renderAll();
+    toast('Local data reset');
+  });
+
+  document.getElementById('btn-settings').addEventListener('click', () => {
+    document.getElementById('set-endpoint-enabled').checked = !!state.settings.endpointEnabled;
+    document.getElementById('set-endpoint-url').value = state.settings.endpointUrl || '';
+    document.getElementById('modal-settings').classList.add('open');
+  });
+  document.getElementById('btn-settings-close').addEventListener('click', () => {
+    document.getElementById('modal-settings').classList.remove('open');
+  });
+  document.getElementById('btn-settings-save').addEventListener('click', () => {
+    state.settings.endpointEnabled = document.getElementById('set-endpoint-enabled').checked;
+    state.settings.endpointUrl = document.getElementById('set-endpoint-url').value.trim();
+    saveState();
+    document.getElementById('modal-settings').classList.remove('open');
+    toast('Settings saved');
+  });
+
+  /* Bottom Navigation */
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  });
+
+  function mergeParsedState(parsed) {
+    const def = defaultState();
+    return {
+      activeLang: LANGUAGES.some(l => l.id === parsed.activeLang) ? parsed.activeLang : def.activeLang,
+      activeView: ['library','reader','marked','srs'].includes(parsed.activeView) ? parsed.activeView : 'library',
+      activeTextId: Object.assign({}, def.activeTextId, parsed.activeTextId || {}),
+      settings: Object.assign({}, def.settings, parsed.settings || {}),
+      texts: Array.isArray(parsed.texts) ? parsed.texts : def.texts,
+      marked: Array.isArray(parsed.marked) ? parsed.marked : [],
+      glossCache: (parsed.glossCache && typeof parsed.glossCache === 'object') ? parsed.glossCache : {}
+    };
+  }
+
+  renderAll();
+  updateStorageStatus();
+
+  openIDB().then(async (db) => {
+    idbHandle = db;
+    if (db) {
+      const saved = await idbGet(db);
+      if (saved && typeof saved === 'object' && Array.isArray(saved.texts)) {
+        state = mergeParsedState(saved);
+        renderAll();
+      } else {
+        // Migrate current localStorage/default state into IndexedDB
+        await idbSet(db, state);
+      }
+    }
+    updateStorageStatus();
+  });
+})();
+</script>
+</body>
+</html>
